@@ -7,7 +7,6 @@
 #tools button:disabled{color:#808080;cursor:default}
 #tools img{vertical-align:middle;margin-right:4px}
 #find{font:13px "Times New Roman",Times,serif;border:2px solid;border-color:#606060 #b0b0b0 #b0b0b0 #606060;background:#fff;color:#000;padding:2px;width:220px}
-tr.hit td{background:#ff0}
 input.pick{appearance:none;-webkit-appearance:none;width:15px;height:15px;margin:3px;border:2px solid;border-color:#606060 #b0b0b0 #b0b0b0 #606060;background:#fff;vertical-align:middle;cursor:pointer;position:relative}
 input.pick:checked::after{content:"";position:absolute;left:3px;top:0;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(45deg)}
 input.pick:focus-visible{outline:1px dotted #000}
@@ -69,7 +68,8 @@ var picks=[].slice.call(document.querySelectorAll('input.pick')),$=function(i){r
 var sel=$('dlsel'),all=$('dlall'),msg=$('msg'),busy=false;
 function chosen(){return picks.filter(function(p){return p.checked})}
 function update(){var n=chosen().length;$('count').textContent=n;sel.disabled=busy||!n;all.disabled=busy}
-function setAll(v){picks.forEach(function(p){p.checked=v});update()}
+// Select All ticks only the tunes showing; Deselect All clears every tick.
+function setAll(v){picks.forEach(function(p){if(!v||p.closest('tr').style.display!=='none')p.checked=v});update()}
 function save(url,name){var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
 var T=[];for(var i=0;i<256;i++){var c=i;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[i]=c>>>0}
 function crc(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
@@ -102,13 +102,13 @@ async function download(list){
     msg.textContent='Done: '+files.length+' files.'
   }catch(x){msg.textContent=location.protocol==='file:'?'Zip downloads only work when the page is opened through a web address.':'Download failed: '+x.message}
   busy=false;update()}
-// Search: every word typed must be in the name, in any order; case, accents and punctuation are ignored.
+// Search: hides tunes that don't match (ticked ones stay ticked). Every word typed must be in the name, in any order; case, accents and punctuation are ignored.
 function plain(t){return t.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function find(){
   var q=plain($('find').value),w=q.split(' '),n=0;
   picks.forEach(function(p){
-    var t=plain(p.title.replace(/\.[^.]+$/,'')),hit=!!q&&w.every(function(x){return t.indexOf(x)>=0});
-    p.closest('tr').className=hit?'hit':'';n+=hit});
+    var t=plain(p.title.replace(/\.[^.]+$/,'')),hit=!q||w.every(function(x){return t.indexOf(x)>=0});
+    p.closest('tr').style.display=hit?'':'none';n+=hit});
   $('found').textContent=q?n+' found':''}
 $('find').oninput=find;
 $('selall').onclick=function(){setAll(true)};$('selnone').onclick=function(){setAll(false)};
